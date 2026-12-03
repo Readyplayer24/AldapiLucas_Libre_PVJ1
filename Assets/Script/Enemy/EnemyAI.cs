@@ -1,27 +1,25 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-[RequireComponent(typeof(NavMeshAgent))]
 public class EnemyAI : MonoBehaviour
 {
     [Header("Estadísticas")]
-    public float maxHealth = 50f;
+    public float maxHealth = 100f;
     private float currentHealth;
-    public float damage = 10f;
-    public float attackCooldown = 1.5f;
-    private float nextAttackTime = 0f;
-
-    [Header("Detección y Movimiento")]
-    public float detectionRange = 15f;
     public float attackRange = 2f;
+    public float aggroRange = 10f;
 
-    private Transform player;
+    [Header("Referencias")]
     private NavMeshAgent agent;
+    private Animator animator;
+    private Transform player;
+    private bool isDead = false;
 
     void Start()
     {
         currentHealth = maxHealth;
         agent = GetComponent<NavMeshAgent>();
+        animator = GetComponent<Animator>();
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
@@ -32,36 +30,40 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
-        if (player == null) return;
+        if (isDead || player == null) return;
 
         float distanceToPlayer = Vector3.Distance(transform.position, player.position);
 
-        if (distanceToPlayer <= attackRange)
-        {
-            agent.SetDestination(transform.position);
-            if (Time.time >= nextAttackTime)
-            {
-                nextAttackTime = Time.time + attackCooldown;
-                AttackPlayer();
-            }
-        }
-        else if (distanceToPlayer <= detectionRange)
+        if (distanceToPlayer <= aggroRange)
         {
             agent.SetDestination(player.position);
-        }
-    }
 
-    void AttackPlayer()
-    {
-        Debug.Log("Enemigo atacó al jugador por " + damage + " de daño.");
+            if (distanceToPlayer <= attackRange)
+            {
+                agent.isStopped = true;
+                animator.SetFloat("Speed", 0f);
+                animator.SetTrigger("isAttacking");
+            }
+            else
+            {
+                agent.isStopped = false;
+                float speedValue = distanceToPlayer > 5f ? 1f : 0.5f;
+                animator.SetFloat("Speed", speedValue);
+            }
+        }
+        else
+        {
+            agent.isStopped = true;
+            animator.SetFloat("Speed", 0f);
+        }
     }
 
     public void TakeDamage(float amount)
     {
-        currentHealth -= amount;
-        Debug.Log(gameObject.name + " recibió daño. Vida restante: " + currentHealth);
+        if (isDead) return;
 
-        if (currentHealth <= 0f)
+        currentHealth -= amount;
+        if (currentHealth <= 0)
         {
             Die();
         }
@@ -69,7 +71,13 @@ public class EnemyAI : MonoBehaviour
 
     void Die()
     {
-        Debug.Log(gameObject.name + " eliminado.");
-        Destroy(gameObject);
+        isDead = true;
+        agent.isStopped = true;
+        animator.SetTrigger("isDead");
+
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+
+        Destroy(gameObject, 5f);
     }
 }
