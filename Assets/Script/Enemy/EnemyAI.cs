@@ -9,6 +9,11 @@ public class EnemyAI : MonoBehaviour
     public float attackRange = 2f;
     public float aggroRange = 10f;
 
+    [Header("Patrulla Aleatoria (NavMesh)")]
+    public float wanderRadius = 10f;
+    public float wanderTimer = 5f;
+    private float timer;
+
     [Header("Referencias")]
     private NavMeshAgent agent;
     private Animator animator;
@@ -20,6 +25,7 @@ public class EnemyAI : MonoBehaviour
         currentHealth = maxHealth;
         agent = GetComponent<NavMeshAgent>();
         animator = GetComponent<Animator>();
+        timer = wanderTimer;
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
@@ -53,9 +59,26 @@ public class EnemyAI : MonoBehaviour
         }
         else
         {
-            agent.isStopped = true;
-            animator.SetFloat("Speed", 0f);
+            agent.isStopped = false;
+            animator.SetFloat("Speed", 0.5f);
+
+            timer += Time.deltaTime;
+            if (timer >= wanderTimer)
+            {
+                Vector3 newPos = RandomNavSphere(transform.position, wanderRadius, -1);
+                agent.SetDestination(newPos);
+                timer = 0f;
+            }
         }
+    }
+
+    public static Vector3 RandomNavSphere(Vector3 origin, float dist, int layermask)
+    {
+        Vector3 randDirection = Random.insideUnitSphere * dist;
+        randDirection += origin;
+        NavMeshHit navHit;
+        NavMesh.SamplePosition(randDirection, out navHit, dist, layermask);
+        return navHit.position;
     }
 
     public void TakeDamage(float amount)
@@ -79,5 +102,17 @@ public class EnemyAI : MonoBehaviour
         if (col != null) col.enabled = false;
 
         Destroy(gameObject, 5f);
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, attackRange);
+
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, aggroRange);
+
+        Gizmos.color = Color.blue;
+        Gizmos.DrawWireSphere(transform.position, wanderRadius);
     }
 }
