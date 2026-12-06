@@ -1,11 +1,16 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
     private CharacterController controller;
     private Animator animator;
+
+    [Header("Salud")]
+    public HealthData healthData;
+    public Slider healthBarSlider;
 
     [Header("Movimiento")]
     public float walkSpeed = 4f;
@@ -24,6 +29,11 @@ public class PlayerController : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         animator = GetComponentInChildren<Animator>();
+        if (healthData != null)
+        {
+            if (healthData.currentHealth <= 0) healthData.ResetHealth();
+            UpdateUI();
+        }
     }
 
     void Update()
@@ -62,5 +72,31 @@ public class PlayerController : MonoBehaviour
 
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
+    }
+
+    public void TakeDamage(float amount)
+    {
+        if (healthData == null) return;
+
+        healthData.currentHealth -= amount;
+        UpdateUI();
+
+        if (healthData.currentHealth <= 0)
+        {
+            Die();
+        }
+    }
+
+    void UpdateUI()
+    {
+        if (healthBarSlider != null)
+        {
+            healthBarSlider.value = healthData.currentHealth / healthData.maxHealth;
+        }
+    }
+
+    void Die()
+    {
+        Debug.Log("Jugador muerto - Game Over");
     }
 }

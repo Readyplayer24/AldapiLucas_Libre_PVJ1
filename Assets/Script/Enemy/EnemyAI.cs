@@ -8,6 +8,9 @@ public class EnemyAI : MonoBehaviour
     private float currentHealth;
     public float attackRange = 2f;
     public float aggroRange = 10f;
+    public float attackDamage = 10f;
+    public float attackCooldown = 1.5f;
+    private float lastAttackTime;
 
     [Header("Patrulla Aleatoria (NavMesh)")]
     public float wanderRadius = 10f;
@@ -18,6 +21,7 @@ public class EnemyAI : MonoBehaviour
     private NavMeshAgent agent;
     private Animator animator;
     private Transform player;
+    private PlayerController playerController;
     private bool isDead = false;
 
     void Start()
@@ -31,6 +35,7 @@ public class EnemyAI : MonoBehaviour
         if (playerObj != null)
         {
             player = playerObj.transform;
+            playerController = playerObj.GetComponent<PlayerController>();
         }
     }
 
@@ -49,6 +54,15 @@ public class EnemyAI : MonoBehaviour
                 agent.isStopped = true;
                 animator.SetFloat("Speed", 0f);
                 animator.SetTrigger("isAttacking");
+
+                if (Time.time >= lastAttackTime + attackCooldown)
+                {
+                    if (playerController != null)
+                    {
+                        playerController.TakeDamage(attackDamage);
+                    }
+                    lastAttackTime = Time.time;
+                }
             }
             else
             {
@@ -86,6 +100,7 @@ public class EnemyAI : MonoBehaviour
         if (isDead) return;
 
         currentHealth -= amount;
+
         if (currentHealth <= 0)
         {
             Die();
@@ -112,7 +127,7 @@ public class EnemyAI : MonoBehaviour
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, aggroRange);
 
-        Gizmos.color = Color.blue;
+        Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, wanderRadius);
     }
 }
