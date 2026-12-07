@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class WeaponController : MonoBehaviour
 {
@@ -8,6 +9,7 @@ public class WeaponController : MonoBehaviour
     public Camera fpsCamera;
     public Animator playerAnimator;
     public Transform muzzlePoint;
+    [SerializeField] private TMP_Text ammoText;
 
     [Header("Parámetros del Arma")]
     public float range = 100f;
@@ -15,16 +17,29 @@ public class WeaponController : MonoBehaviour
     public float fireRate = 0.15f;
     private float nextTimeToFire = 0f;
 
+    [Header("Sistema de Munición")]
+    public int maxAmmoInMag = 10;
+    private int currentAmmo;
+    public int totalReserveAmmo = 30;
+
     [Header("VFX y Audio")]
     public ParticleSystem muzzleFlash;
     public GameObject impactEffectPrefab;
-    public TrailRenderer bulletTrailPrefab;
     public AudioSource weaponAudioSource;
     public AudioClip shootClip;
+    public AudioClip reloadClip;
+
+    void Start()
+    {
+        currentAmmo = maxAmmoInMag;
+        UpdateAmmoUI();
+    }
 
     void Update()
     {
         if (Mouse.current == null) return;
+
+        if (Time.timeScale == 0f) return;
 
         bool isAiming = Mouse.current.rightButton.isPressed;
         if (playerAnimator != null)
@@ -33,15 +48,33 @@ public class WeaponController : MonoBehaviour
         }
 
         bool isFiring = Mouse.current.leftButton.isPressed;
-        if (isAiming && isFiring && Time.time >= nextTimeToFire)
+        if (isFiring && Time.time >= nextTimeToFire)
         {
-            nextTimeToFire = Time.time + fireRate;
-            Shoot();
+            if (currentAmmo > 0)
+            {
+                nextTimeToFire = Time.time + fireRate;
+                Shoot();
+            }
+            else
+            {
+                Debug.Log("¡Sin munición! Presiona R para recargar.");
+            }
+        }
+
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+        {
+            if (currentAmmo < maxAmmoInMag && totalReserveAmmo > 0)
+            {
+                Reload();
+            }
         }
     }
 
     void Shoot()
     {
+        currentAmmo--;
+        UpdateAmmoUI();
+
         Camera cam = fpsCamera != null ? fpsCamera : Camera.main;
         if (cam == null) return;
 
@@ -51,12 +84,18 @@ public class WeaponController : MonoBehaviour
             weaponAudioSource.PlayOneShot(shootClip);
         }
 
+        Vector3 originPoint = muzzlePoint != null ? muzzlePoint.position : cam.transform.position;
+
+        Vector3 direction = muzzlePoint != null ? muzzlePoint.forward : cam.transform.forward;
+
         RaycastHit hit;
         Vector3 targetPoint;
 
-        if (Physics.Raycast(cam.transform.position, cam.transform.forward, out hit, range))
+        if (Physics.Raycast(originPoint, direction, out hit, range))
         {
             targetPoint = hit.point;
+
+            Debug.DrawLine(originPoint, targetPoint, Color.red, 1.0f);
 
             if (impactEffectPrefab != null)
             {
@@ -68,33 +107,53 @@ public class WeaponController : MonoBehaviour
             if (enemy != null)
             {
                 enemy.TakeDamage(damage);
+                Debug.Log("¡IMPACTO! Le diste al enemigo. Daño: " + damage);
             }
         }
         else
         {
-            targetPoint = cam.transform.position + cam.transform.forward * range;
-        }
+            targetPoint = originPoint + direction * range;
 
-        if (bulletTrailPrefab != null && muzzlePoint != null)
-        {
-            TrailRenderer trail = Instantiate(bulletTrailPrefab, muzzlePoint.position, Quaternion.identity);
-            StartCoroutine(SpawnTrail(trail, targetPoint));
+            Debug.DrawLine(originPoint, targetPoint, Color.yellow, 1.0f);
+            Debug.Log("Disparo al aire.");
         }
     }
 
-    private IEnumerator SpawnTrail(TrailRenderer trail, Vector3 hitPoint)
+    void Reload()
     {
-        float time = 0f;
-        Vector3 startPosition = trail.transform.position;
+        int bulletsNeeded = maxAmmoInMag - currentAmmo;
 
-        while (time < 1f)
+        if (totalReserveAmmo >= bulletsNeeded)
         {
-            trail.transform.position = Vector3.Lerp(startPosition, hitPoint, time);
-            time += Time.deltaTime / trail.time;
-            yield return null;
+            currentAmmo = maxAmmoInMag;
+            totalReserveAmmo -= bulletsNeeded;
+        }
+        else
+        {
+            currentAmmo += totalReserveAmmo;
+            totalReserveAmmo = 0;
         }
 
-        trail.transform.position = hitPoint;
-        Destroy(trail.gameObject, trail.time);
+        if (weaponAudioSource != null && reloadClip != null)
+        {
+            weaponAudioSource.PlayOneShot(reloadClip);
+        }
+
+        Debug.Log("Recargando arma...");
+        UpdateAmmoUI();
+    }
+
+    void UpdateAmmoUI()
+    {
+        if (ammoText != null)
+        {
+            ammoText.text = $"{currentAmmo} / {totalReserveAmmo}";
+        }
+    }
+
+    public void AddAmmo(int amount)
+    {
+        totalReserveAmmo += amount;
+        UpdateAmmoUI();
     }
 }
