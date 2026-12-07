@@ -74,6 +74,21 @@ public class PlayerController : MonoBehaviour
         controller.Move(velocity * Time.deltaTime);
     }
 
+    public void Heal(float amount)
+    {
+        if (healthData == null) return;
+
+        healthData.currentHealth += amount;
+
+        if (healthData.currentHealth > healthData.maxHealth)
+        {
+            healthData.currentHealth = healthData.maxHealth;
+        }
+
+        UpdateUI();
+        Debug.Log("¡Jugador curado! Vida actual: " + healthData.currentHealth);
+    }
+
     public void TakeDamage(float amount)
     {
         if (healthData == null) return;
