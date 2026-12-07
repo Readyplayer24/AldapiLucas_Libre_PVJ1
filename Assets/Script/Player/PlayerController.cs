@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
@@ -112,6 +113,13 @@ public class PlayerController : MonoBehaviour
 
     void Die()
     {
-        Debug.Log("Jugador muerto - Game Over");
+        Debug.Log("Jugador muerto - Cargando Game Over...");
+
+        Time.timeScale = 1f;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        SceneManager.LoadScene("Game Over");
     }
 }
