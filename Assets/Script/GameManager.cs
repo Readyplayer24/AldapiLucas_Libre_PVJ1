@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System;
 
 public enum GameState { Start, Playing, Paused, Victory, GameOver }
@@ -20,12 +21,46 @@ public class GameManager : MonoBehaviour
         else
         {
             Destroy(gameObject);
+            return;
+        }
+    }
+
+    void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name == "MainMenu")
+        {
+            ChangeState(GameState.Start);
+        }
+        else if (scene.name == "GameOver")
+        {
+            ChangeState(GameState.GameOver);
+        }
+        else if (scene.name == "Victory")
+        {
+            ChangeState(GameState.Victory);
+        }
+        else
+        {
+            ChangeState(GameState.Playing);
         }
     }
 
     void Start()
     {
-        ChangeState(GameState.Playing);
+        if (CurrentState == default)
+        {
+            ChangeState(GameState.Playing);
+        }
     }
 
     public void ChangeState(GameState newState)

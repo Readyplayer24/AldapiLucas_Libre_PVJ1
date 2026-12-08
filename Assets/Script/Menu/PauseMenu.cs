@@ -4,48 +4,57 @@ using UnityEngine.InputSystem;
 
 public class PauseMenu : MonoBehaviour
 {
-    [Header("Referencias de UI")]
+    [Header("UI del Nivel")]
     public GameObject pauseMenuUI;
+    public string pausePanelName = "PauseMenuPanel";
 
     private bool isPaused = false;
 
-    void Awake()
+    void OnEnable()
     {
-        Time.timeScale = 1f;
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    void Start()
+    void OnDisable()
     {
-        if (pauseMenuUI != null)
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        isPaused = false;
+        Time.timeScale = 1f;
+
+        if (scene.name != "MainMenu" && scene.name != "GameOver" && scene.name != "Victory")
         {
-            pauseMenuUI.SetActive(false);
+            GameObject foundPanel = GameObject.Find(pausePanelName);
+            if (foundPanel != null)
+            {
+                pauseMenuUI = foundPanel;
+                pauseMenuUI.SetActive(false);
+            }
         }
     }
 
     void Update()
     {
-        if (SceneManager.GetActiveScene().name != "MainMenu")
+        string currentScene = SceneManager.GetActiveScene().name;
+        if (currentScene == "MainMenu" || currentScene == "GameOver" || currentScene == "Victory")
+            return;
+
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                if (isPaused)
-                {
-                    Resume();
-                }
-                else
-                {
-                    Pause();
-                }
-            }
+            if (isPaused)
+                Resume();
+            else
+                Pause();
         }
     }
 
     public void Resume()
     {
         if (pauseMenuUI != null)
-        {
             pauseMenuUI.SetActive(false);
-        }
 
         Time.timeScale = 1f;
         isPaused = false;
@@ -54,12 +63,10 @@ public class PauseMenu : MonoBehaviour
         Cursor.visible = false;
     }
 
-    void Pause()
+    public void Pause()
     {
         if (pauseMenuUI != null)
-        {
             pauseMenuUI.SetActive(true);
-        }
 
         Time.timeScale = 0f;
         isPaused = true;
@@ -74,11 +81,5 @@ public class PauseMenu : MonoBehaviour
         isPaused = false;
 
         SceneManager.LoadScene("MainMenu");
-    }
-
-    public void QuitGame()
-    {
-        Debug.Log("Saliendo del juego...");
-        Application.Quit();
     }
 }
